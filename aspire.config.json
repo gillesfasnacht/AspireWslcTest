@@ -1,0 +1,8 @@
+{
+  "appHost": {
+    "path": "AspireWslcTest.AppHost/AspireWslcTest.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.0"
+  }
+}

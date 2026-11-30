@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AspireWslcTest.ApiService/AspireWslcTest.ApiService.csproj" />
+  <Project Path="AspireWslcTest.AppHost/AspireWslcTest.AppHost.csproj" />
+  <Project Path="AspireWslcTest.ServiceDefaults/AspireWslcTest.ServiceDefaults.csproj" />
+  <Project Path="AspireWslcTest.Web/AspireWslcTest.Web.csproj" />
+</Solution>
