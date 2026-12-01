@@ -1,12 +1,12 @@
-# AspireWslcTest — Observabilité persistante
+# AspireWslcTest — Persistent Observability
 
-Infrastructure de référence pour les applications .NET et, à terme, les agents Microsoft Agent Framework (MAF), sous Windows 11 avec Aspire et WSL Containers (sans Docker Desktop).
+Reference infrastructure for .NET applications on Windows 11 using Aspire and WSL Containers, with no Docker Desktop requirement. Support for Microsoft Agent Framework (MAF) agents is planned.
 
-## Environnement validé
+## Validated Environment
 
-| Composant | Version |
+| Component | Version |
 |---|---|
-| .NET (cible applicative) | 10 |
+| .NET (application target) | 10 |
 | Aspire | 17.0.0 |
 | WSL Containers | 3.0.5.0 |
 | OpenTelemetry Collector Contrib | 0.161.0 |
@@ -38,11 +38,11 @@ flowchart TD
     G --- GV[(grafana-data)]
 ```
 
-Grafana permet la navigation Prometheus → Tempo via les Exemplars, et Tempo ↔ Loki via les TraceId. Le Metrics Generator de Tempo produit les span metrics et les service graphs.
+In Grafana, exemplars link Prometheus metrics to Tempo traces, and trace IDs link Tempo traces and Loki logs in both directions. Tempo’s metrics generator produces span metrics and service graphs.
 
-## 1. Démarrage et diagnostic WSLC
+## 1. WSLc Startup and Diagnostics
 
-Depuis PowerShell :
+Run these commands in PowerShell.
 
 ```powershell
 wsl --version
@@ -54,20 +54,20 @@ wslc ps -a
 wslc volume ls
 ```
 
-Depuis le répertoire de la solution :
+Run these commands from the solution directory.
 
 ```powershell
 dotnet restore
 dotnet run --project .\aspire-17.AppHost
 ```
 
-Alternative : démarrer l'AppHost avec F5 dans Visual Studio 2026.
+You can also start the AppHost by pressing F5 in Visual Studio 2026.
 
-En cas d'erreur de démarrage WSLC `CreateFiles / E_UNEXPECTED`, vérifier les logs des ressources dans Aspire. La séquence Loki → Tempo → Prometheus, via `WaitFor`, a stabilisé les démarrages dans cet environnement. Ce constat ne démontre pas la cause de l'erreur.
+If WSLc fails to start with `CreateFiles / E_UNEXPECTED`, check the resource logs in Aspire. Starting Loki, Tempo, and Prometheus in that order using `WaitFor` made startup more reliable in this environment. The root cause remains undetermined.
 
-## 2. Points d'accès et health checks
+## 2. Endpoints and Health Checks
 
-| Service | URL locale |
+| Service | Local URL |
 |---|---|
 | Grafana | http://localhost:3000 |
 | Prometheus | http://localhost:9090 |
@@ -75,9 +75,9 @@ En cas d'erreur de démarrage WSLC `CreateFiles / E_UNEXPECTED`, vérifier les l
 | Loki | http://localhost:3100 |
 | Collector health | http://localhost:13133 |
 | Collector metrics | http://localhost:8888/metrics |
-| ApiService (port observé) | https://localhost:7357 |
+| ApiService (observed port) | https://localhost:7357 |
 
-Les ports OTLP internes du Collector sont 4317 (gRPC) et 4318 (HTTP). Vérifier les ports hôte attribués dans Aspire avant un appel direct.
+The Collector uses internal OTLP ports 4317 for gRPC and 4318 for HTTP. Check the host ports assigned by Aspire before calling either endpoint directly.
 
 ```powershell
 (Invoke-WebRequest 'http://localhost:3100/ready').StatusCode
@@ -88,20 +88,20 @@ Invoke-RestMethod 'http://localhost:13133/'
 (Invoke-WebRequest 'http://localhost:8888/metrics').StatusCode
 ```
 
-Résultat attendu : HTTP 200 pour les endpoints de santé, Collector disponible et Grafana opérationnel.
+The health endpoints should return HTTP 200, with the Collector available and Grafana operational.
 
-## 3. Rétention et stockage
+## 3. Retention and Storage
 
-| Service | Rétention / capacité | Volume | Montage |
+| Service | Retention / capacity | Volume | Mount path |
 |---|---|---|---|
-| Prometheus | 15 jours | prometheus-data | /prometheus |
-| Tempo | 7 jours | tempo-data | /var/tempo |
-| Loki | 7 jours | loki-data | /var/loki |
-| Grafana | Paramètres et dashboards | grafana-data | /var/lib/grafana |
+| Prometheus | 15 days | prometheus-data | /prometheus |
+| Tempo | 7 days | tempo-data | /var/tempo |
+| Loki | 7 days | loki-data | /var/loki |
+| Grafana | Settings and dashboards | grafana-data | /var/lib/grafana |
 
-Prometheus : tampon circulaire de 100 000 Exemplars, indépendant de la durée de rétention des métriques.
+Prometheus stores up to 100,000 exemplars in a ring buffer with its own capacity limit, independent of the metrics retention period.
 
-### Configuration effective
+### Active Configuration
 
 ```powershell
 $p = Invoke-RestMethod 'http://localhost:9090/api/v1/status/config'
@@ -114,11 +114,11 @@ $l = (Invoke-WebRequest 'http://localhost:3100/config').Content
 $l -split "`n" | Select-String 'retention_period|retention_enabled|retention_delete_delay|compaction_interval|delete_request_store'
 ```
 
-Valeurs attendues : Prometheus `15d`, `max_exemplars: 100000` ; Tempo `1w` ou `168h` dans overrides, scheduler et worker ; Loki `1w`, `retention_enabled: true`.
+Prometheus should report `15d` and `max_exemplars: 100000`. Tempo should report `1w` or `168h` in the overrides, scheduler, and worker settings. Loki should report `1w` and `retention_enabled: true`.
 
-### Paramètres de référence
+### Reference Settings
 
-Extrait Prometheus (`prometheus.yml`) :
+Prometheus configuration excerpt (`prometheus.yml`)
 
 ```yaml
 storage:
@@ -129,7 +129,7 @@ storage:
     max_exemplars: 100000
 ```
 
-Arguments Prometheus dans AppHost :
+Prometheus arguments in the AppHost
 
 ```text
 --web.enable-otlp-receiver
@@ -137,7 +137,7 @@ Arguments Prometheus dans AppHost :
 --enable-feature=exemplar-storage
 ```
 
-Extrait Tempo (`tempo-config.yml`) :
+Tempo configuration excerpt (`tempo-config.yml`)
 
 ```yaml
 backend_scheduler:
@@ -166,7 +166,7 @@ overrides:
       generate_native_histograms: both
 ```
 
-Extrait Loki (`loki-config.yaml`) :
+Loki configuration excerpt (`loki-config.yaml`)
 
 ```yaml
 limits_config:
@@ -179,11 +179,11 @@ compactor:
   delete_request_store: filesystem
 ```
 
-Ces extraits ne remplacent pas les fichiers complets : fusionner les sections existantes. Loki utilise TSDB, schema v13, filesystem et index de 24h. Ne pas modifier la date `from` du schéma existant.
+Merge these excerpts into the corresponding sections of the full configuration files. Loki uses TSDB, schema v13, filesystem storage, and a 24-hour index period. Keep the existing schema’s `from` date.
 
-## 4. Générer de la télémétrie de test
+## 4. Generate Test Telemetry
 
-L'endpoint de démonstration `/telemetry-test` retourne Message, TraceId et SpanId et produit trois logs applicatifs.
+The `/telemetry-test` endpoint returns Message, TraceId, and SpanId and emits three application log entries.
 
 ```powershell
 $testStart = [DateTimeOffset]::UtcNow
@@ -199,25 +199,25 @@ $testEnd.ToString('o')
 $referenceTraceId
 ```
 
-Adapter le port HTTPS si Aspire en attribue un autre.
+Adjust the HTTPS port if Aspire assigns a different one.
 
-## 5. Requêtes essentielles dans Grafana Explore
+## 5. Essential Queries in Grafana Explore
 
 ### Prometheus — PromQL
 
-Disponibilité des cibles :
+Target availability
 
 ```promql
 up
 ```
 
-Compteur de requêtes de test :
+Test request count
 
 ```promql
 traces_spanmetrics_latency_count{service="apiservice",http_route="/telemetry-test",span_kind="SPAN_KIND_SERVER"}
 ```
 
-Latence moyenne (secondes) :
+Average latency (seconds)
 
 ```promql
 sum(rate(traces_spanmetrics_latency_sum{service="apiservice",http_route="/telemetry-test",span_kind="SPAN_KIND_SERVER"}[5m]))
@@ -225,13 +225,13 @@ sum(rate(traces_spanmetrics_latency_sum{service="apiservice",http_route="/teleme
 sum(rate(traces_spanmetrics_latency_count{service="apiservice",http_route="/telemetry-test",span_kind="SPAN_KIND_SERVER"}[5m]))
 ```
 
-P95 (secondes, estimation par interpolation des buckets classiques) :
+P95 latency (seconds, estimated by interpolating across classic histogram buckets)
 
 ```promql
 histogram_quantile(0.95,sum by(le)(rate(traces_spanmetrics_latency_bucket{service="apiservice",http_route="/telemetry-test",span_kind="SPAN_KIND_SERVER"}[5m])))
 ```
 
-Service graph — connexions actives sur 5 minutes :
+Service graph showing active connections over five minutes
 
 ```promql
 sum by(client,server,connection_type)(increase(traces_service_graph_request_total[5m])) > 0
@@ -243,13 +243,13 @@ sum by(client,server,connection_type)(increase(traces_service_graph_request_tota
 { resource.service.name = "apiservice" && span.http.route = "/telemetry-test" }
 ```
 
-Redis enrichi par OTTL :
+Redis spans enriched with OTTL
 
 ```traceql
 { resource.service.name = "webfrontend" && span.db.system = "redis" && span.peer.service = "cache" }
 ```
 
-Le mapping `peer.service=cache` suppose une seule instance Redis ciblée par la règle. Pour une trace précise, utiliser le mode Trace ID de Grafana Explore.
+The `peer.service=cache` mapping assumes the rule targets a single Redis instance. To find a specific trace, use Trace ID mode in Grafana Explore.
 
 ### Loki — LogQL
 
@@ -261,19 +261,19 @@ Le mapping `peer.service=cache` suppose une seule instance Redis ciblée par la 
 {service_name="apiservice"} | trace_id = "TRACE_ID"
 ```
 
-Remplacer `TRACE_ID` par la valeur retournée par l'endpoint de test. Depuis Tempo, utiliser **Related Logs** ; depuis Loki, utiliser le lien de trace.
+Replace `TRACE_ID` with the value returned by the test endpoint. In Tempo, select **Related Logs**. In Loki, follow the trace link.
 
-## 6. Exemplars — métriques vers traces
+## 6. Follow Exemplars from Metrics to Traces
 
-Dans Grafana Explore / Prometheus, sélectionner Range, Min step 5s et activer Exemplars :
+In Grafana Explore, select Prometheus, choose **Range**, set **Min step** to **5s**, and enable **Exemplars**.
 
 ```promql
 traces_spanmetrics_latency_bucket{service="apiservice",http_route="/telemetry-test",span_kind="SPAN_KIND_SERVER",le="0.512"}
 ```
 
-Cliquer sur un losange vert puis sur le lien Trace pour ouvrir Tempo. Le bucket est celui observé pendant les tests ; adapter `le` si les latences changent.
+Click a green diamond, then follow the **Trace** link to open Tempo. The query uses the bucket observed during testing. Adjust `le` if latencies change.
 
-Vérifier directement l'API Prometheus :
+Check the Prometheus API directly.
 
 ```powershell
 $end = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
@@ -286,48 +286,48 @@ Invoke-RestMethod "http://localhost:9090/api/v1/query_exemplars?query=$q&start=$
 (Invoke-WebRequest 'http://localhost:9090/metrics').Content -split "`n" | Where-Object { $_ -match '^prometheus_tsdb_exemplar_' }
 ```
 
-Points importants : Tempo envoie les Exemplars via Remote Write avec `send_exemplars: true`. Le nom de label observé est **`traceID`**, sensible à la casse ; configurer ce nom dans `exemplarTraceIdDestinations` de la datasource Prometheus. Loki utilise `trace_id`. Un Exemplar n'est pas garanti pour chaque requête. La navigation avec les identifiants dont les zéros initiaux sont omis n'a pas été spécifiquement validée.
+Tempo sends exemplars through Remote Write with `send_exemplars: true`. The observed label is **`traceID`**, which is case-sensitive. Use it in `exemplarTraceIdDestinations` for the Prometheus data source. Loki uses `trace_id`. Some requests may have no exemplar. Trace navigation with IDs that omit leading zeros remains unverified.
 
-## 7. Supervision interne
+## 7. Internal Monitoring
 
 ```powershell
 (Invoke-WebRequest 'http://localhost:8888/metrics').Content -split "`n" | Where-Object { $_ -match '^otelcol_(receiver|exporter)_' }
 (Invoke-WebRequest 'http://localhost:3100/metrics').Content -split "`n" | Where-Object { $_ -match '^loki_compactor_' }
 ```
 
-Le dashboard Grafana 15983 (OpenTelemetry Collector) est provisionné dans le projet de référence. Vérifier les signaux acceptés, envoyés, refusés et en échec.
+The reference project provisions Grafana dashboard 15983 for the OpenTelemetry Collector. Use it to check telemetry accepted, sent, and refused, as well as export failures.
 
-Si le scrape Loki est ajouté à Prometheus, la requête `{__name__=~"loki_compactor_.*"}` permet de suivre le Compactor. Un timestamp de dernier cycle réussi à zéro ne démontre pas une erreur juste après démarrage.
+If Prometheus is configured to scrape Loki, use `{__name__=~"loki_compactor_.*"}` to monitor the compactor. Immediately after startup, the timestamp of the last successful cycle may still be zero.
 
-## 8. Test de persistance après redémarrage
+## 8. Persistence Test After Restart
 
-1. Générer dix requêtes avec le script de test et conserver les TraceId et horodatages.
-2. Dans Grafana, choisir une plage absolue couvrant le test et les délais de collecte. Vérifier trace, logs, métriques et Exemplars ; conserver un TraceId d'Exemplar.
-3. Créer et sauvegarder manuellement un dashboard `Persistence Test` avec la requête `up` (non provisionné).
-4. Attendre la visibilité des données, puis arrêter Aspire proprement.
-5. Exécuter `wslc ps -a` et `wslc volume ls`. Ne supprimer aucun volume.
-6. Redémarrer Aspire, attendre les health checks et reprendre la même plage temporelle absolue, sans générer de nouvelles requêtes de test.
-7. Vérifier les huit points ci-dessous.
+1. Generate ten requests using the test script and save the trace IDs and timestamps.
+2. In Grafana, choose an absolute time range that covers the test and any collection delays. Check the trace, logs, metrics, and exemplars, then save an exemplar’s trace ID.
+3. Manually create and save a dashboard named `Persistence Test` with the `up` query.
+4. Wait for the data to appear, then stop Aspire cleanly.
+5. Run `wslc ps -a` and `wslc volume ls`. Keep all volumes intact.
+6. Restart Aspire, wait for the health checks to pass, and reuse the same absolute time range without generating new test requests.
+7. Verify the eight checks below.
 
-### Résultats du test de référence
+### Reference Test Results
 
-- [x] Traces historiques Tempo
-- [x] Logs historiques Loki
-- [x] Métriques historiques Prometheus
-- [x] Exemplars historiques
-- [x] Dashboard Grafana créé manuellement
-- [x] Exemplar historique → Tempo
-- [x] Trace historique → Loki
-- [x] Log historique → Tempo
+- [x] Historical Tempo traces
+- [x] Historical Loki logs
+- [x] Historical Prometheus metrics
+- [x] Historical exemplars
+- [x] Manually created Grafana dashboard
+- [x] Historical exemplar → Tempo
+- [x] Historical trace → Loki
+- [x] Historical log entry → Tempo
 
-Les huit tests ont été confirmés lors de la validation de référence. Cela démontre la persistance après arrêt/redémarrage contrôlé, pas la résistance à toutes les pannes ni la suppression effective des données expirées.
+All eight checks passed in the reference test, confirming persistence across a controlled shutdown and restart. Recovery from other failure scenarios and deletion of expired data remain unverified.
 
-## 9. Limites et prochaines étapes
+## 9. Limitations and Next Steps
 
-- Infrastructure locale de développement : ne pas exposer les endpoints sans authentification ni protection réseau adaptée.
-- Les métriques peuvent survivre aux traces et logs ; la capacité des Exemplars peut également limiter la corrélation historique.
-- La suppression effective après expiration reste à observer.
-- Prochaine étape : instrumentation GenAI de MAF, tokens, latence LLM, outils MCP et workflows multi-agents. Ces fonctionnalités ne sont pas encore validées dans ce projet de référence.
+- This infrastructure is for local development. Expose endpoints only with authentication and appropriate network protections.
+- Metrics can outlast traces and logs. Exemplar capacity can also limit how far back you can correlate signals.
+- Deletion of expired data still needs to be verified.
+- The next step is to instrument and validate MAF GenAI telemetry for token usage, LLM latency, MCP tools, and multi-agent workflows.
 
 ## Documentation
 
