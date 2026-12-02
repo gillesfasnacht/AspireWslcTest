@@ -58,7 +58,7 @@ Run these commands from the solution directory.
 
 ```powershell
 dotnet restore
-dotnet run --project .\aspire-17.AppHost
+dotnet run --project .\AspireWslcTest.AppHost
 ```
 
 You can also start the AppHost by pressing F5 in Visual Studio 2026.
@@ -98,6 +98,8 @@ The health endpoints should return HTTP 200, with the Collector available and Gr
 | Tempo | 7 days | tempo-data | /var/tempo |
 | Loki | 7 days | loki-data | /var/loki |
 | Grafana | Settings and dashboards | grafana-data | /var/lib/grafana |
+
+In a solution generated from the template, each of these volume names has the same unique `aspire-<id>-` prefix. The reference checkout continues to use the names shown above. Stop any other instance before starting this one: the template isolates data, not the fixed host ports.
 
 Prometheus stores up to 100,000 exemplars in a ring buffer with its own capacity limit, independent of the metrics retention period.
 
