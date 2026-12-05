@@ -105,7 +105,7 @@ metrics_generator:
     # Configure extra labels to be added to metrics.
     external_labels:
       source: tempo                         # Add a `{source="tempo"}` label.
-      group: 'aspire-17'                    # Add a `{group="aspire-17"}` label.
+      group: 'aspirewslctest'               # Add a `{group="aspirewslctest"}` label.
   # Configures where the store for metrics is located.
   storage:
     # WAL for metrics generation.
