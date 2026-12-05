@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/template",
+  "identity": "AspireWslcTest.Observability",
+  "name": "Aspire Observability with WSL Containers",
+  "shortName": "aspire-observability",
+  "sourceName": "AspireWslcTest",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "guids": [
+    "4bfd5f24-c4c9-4f10-8b09-cc114a0df99b"
+  ],
+  "symbols": {
+    "observabilityVolumeId": {
+      "type": "generated",
+      "generator": "guid",
+      "replaces": "__ASPIRE_OBSERVABILITY_VOLUME_ID__",
+      "parameters": {
+        "defaultFormat": "n"
+      }
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            "TEMPLATE.md",
+            "**/.git", "**/.git/**",
+            "**/.vs/**", "**/.aspire/**",
+            "**/[Tt]est[Rr]esults/**",
+            "**/*.binlog", "**/*.suo", "**/*.pubxml.user",
+            "**/.env", "**/.env.*", "**/*.pfx", "**/*.p12"
+          ]
+        }
+      ]
+    }
+  ]
+}

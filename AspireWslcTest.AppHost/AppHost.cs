@@ -2,6 +2,14 @@ using AspireWslcTest.AppHost.OpenTelemetryCollector;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+// dotnet new generates a stable volume ID for each new solution.
+// The unexpanded marker keeps the reference project's existing volume names.
+const string generatedVolumeId = "__ASPIRE_OBSERVABILITY_VOLUME_ID__";
+var volumePrefix = Guid.TryParseExact(generatedVolumeId, "N", out var volumeId)
+    ? $"aspire-{volumeId:N}-"
+    : string.Empty;
+var lokiVolumeName = $"{volumePrefix}loki-data";
+
 var cache = builder.AddRedis("cache");
 
 // --- 1. CONFIGURATION FILES ---
@@ -22,7 +30,7 @@ var grafanaConfigDirectory = Path.Combine(builder.AppHostDirectory, "config", "g
 // The init container will change the ownership of the volume to UID 10001 before Loki starts.
 //
 var lokiStorageInit = builder.AddContainer("loki-storage-init", "mcr.microsoft.com/azurelinux/base/core", "3.0")
-    .WithVolume("loki-data", "/var/loki")
+    .WithVolume(lokiVolumeName, "/var/loki")
     .WithEntrypoint("/usr/bin/chown")
     .WithArgs("10001:10001", "/var/loki");
 
@@ -32,7 +40,7 @@ var lokiStorageInit = builder.AddContainer("loki-storage-init", "mcr.microsoft.c
 //
 var loki = builder.AddContainer("loki", "grafana/loki", "3.7.9")
     .WithBindMount(lokiConfigPath,"/etc/loki/loki-config.yml", isReadOnly: true)
-    .WithVolume("loki-data", "/var/loki")
+    .WithVolume(lokiVolumeName, "/var/loki")
     .WithArgs("-config.file=/etc/loki/loki-config.yml")
     .WithHttpEndpoint(3100, targetPort: 3100, name: "http")
     .WithHttpHealthCheck("/ready", endpointName: "http")
@@ -44,7 +52,7 @@ var loki = builder.AddContainer("loki", "grafana/loki", "3.7.9")
 //
 var tempo = builder.AddContainer("tempo", "grafana/tempo", "3.0.5")
     .WithBindMount(tempoConfigPath,"/etc/tempo/tempo-config.yml", isReadOnly: true)
-    .WithVolume("tempo-data", "/var/tempo")
+    .WithVolume($"{volumePrefix}tempo-data", "/var/tempo")
     .WithArgs("-config.file=/etc/tempo/tempo-config.yml")
     .WithHttpEndpoint(port: 3200, targetPort: 3200, name: "http")
     .WithEndpoint(targetPort: 4317, name: "otlp-grpc", scheme: "http")
@@ -58,7 +66,7 @@ var tempo = builder.AddContainer("tempo", "grafana/tempo", "3.0.5")
 //
 var prometheus = builder.AddContainer("prometheus", "prom/prometheus", "v3.13.5")
     .WithBindMount(prometheusConfigPath, "/etc/prometheus/prometheus.yml", isReadOnly: true)
-    .WithVolume("prometheus-data", "/prometheus")
+    .WithVolume($"{volumePrefix}prometheus-data", "/prometheus")
     .WithHttpEndpoint(port: 9090, targetPort: 9090)
     .WithArgs("--config.file=/etc/prometheus/prometheus.yml", "--web.enable-otlp-receiver", "--web.enable-remote-write-receiver", "--enable-feature=exemplar-storage")
     .WithUrlForEndpoint("http", u => u.DisplayText = "Prometheus Dashboard")
@@ -86,7 +94,7 @@ var grafana = builder.AddContainer("grafana", "grafana/grafana", "13.2.5")
     .WithBindMount(Path.Combine(grafanaConfigDirectory, "dashboard", "ASP.NET-Core-Endpoint.json"), "/etc/grafana/provisioning/dashboards/ASP.NET-Core-Endpoint.json", isReadOnly: true)
     .WithBindMount(Path.Combine(grafanaConfigDirectory, "dashboard", "ASP.NET-Core-Logs.json"), "/etc/grafana/provisioning/dashboards/ASP.NET-Core-Logs.json")
     .WithBindMount(Path.Combine(grafanaConfigDirectory, "dashboard", "opentelemetry-collector_rev31.json"), "/etc/grafana/provisioning/dashboards/opentelemetry-collector_rev31.json", isReadOnly: true)
-    .WithVolume("grafana-data", "/var/lib/grafana/")
+    .WithVolume($"{volumePrefix}grafana-data", "/var/lib/grafana/")
     .WithContainerRuntimeArgs("--user", "0") // <--- C'est cette ligne qui donne les droits root dans le conteneur en cas de erreur avec Gestionaire de conteneurs Windows.
     .WithHttpEndpoint(port: 3000, targetPort: 3000)
     .WithUrlForEndpoint("http", u => u.DisplayText = "Grafana Dashboard")

@@ -167,6 +167,7 @@ wslc volume ls
 
 ## Repository structure
 
+<<<<<<< HEAD
 ```text
 AspireWslcTest/
   .template.config/template.json
@@ -190,6 +191,11 @@ AspireWslcTest/
   aspire.config.json
   TEMPLATE.md
   README.md
+=======
+```powershell
+dotnet restore
+dotnet run --project .\AspireWslcTest.AppHost
+>>>>>>> origin/main
 ```
 
 | Project | Responsibility |
@@ -273,7 +279,13 @@ The provisioning configuration is separate from the Grafana database. Manually c
 | Loki | 7 days | loki-data | /var/loki |
 | Grafana | Database and dashboards | grafana-data | /var/lib/grafana |
 
+<<<<<<< HEAD
 Generated volume names have the stable `aspire-<id>-` prefix. Verify with `wslc volume ls`. Redis persistence is not part of this four-volume guarantee.
+=======
+In a solution generated from the template, each of these volume names has the same unique `aspire-<id>-` prefix. The reference checkout continues to use the names shown above. Stop any other instance before starting this one: the template isolates data, not the fixed host ports.
+
+Prometheus stores up to 100,000 exemplars in a ring buffer with its own capacity limit, independent of the metrics retention period.
+>>>>>>> origin/main
 
 Prometheus exemplars have a separate ring buffer capacity of 100,000, not a guaranteed 15-day lifetime. Retention is configured, but actual expiry deletion has not been validated. Do not delete volumes during normal shutdown.
 
