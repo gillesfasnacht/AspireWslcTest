@@ -145,7 +145,7 @@ Aspire orchestrates resources, service discovery, endpoints and startup dependen
 |---|---|
 | Windows | Windows 11 |
 | .NET target framework | net10.0 |
-| Aspire CLI and hosting packages | 17.0.0 |
+| Aspire CLI and hosting packages | 17.0.1 |
 | WSL Containers | 3.0.5.0 |
 | OpenTelemetry Collector Contrib | 0.161.0 |
 | Prometheus | 3.13.5 |
@@ -153,7 +153,7 @@ Aspire orchestrates resources, service discovery, endpoints and startup dependen
 | Loki | 3.7.9 |
 | Grafana | 13.2.5 |
 
-Install Git, a .NET SDK supporting net10.0, Aspire CLI 17 and a working WSL Containers runtime. Visual Studio 2026 is optional. Configure the Aspire environment to use WSLC. This repository assumes that the runtime is already installed and operational; it does not install WSLC.
+Install Git, a .NET SDK supporting .Net 10, Aspire CLI 17 and a working WSL Containers runtime. Visual Studio 2026 is optional. Configure the Aspire environment to use WSLC. This repository assumes that the runtime is already installed and operational; it does not install WSLC.
 
 ```powershell
 wsl --version
@@ -167,7 +167,6 @@ wslc volume ls
 
 ## Repository structure
 
-<<<<<<< HEAD
 ```text
 AspireWslcTest/
   .template.config/template.json
@@ -191,11 +190,13 @@ AspireWslcTest/
   aspire.config.json
   TEMPLATE.md
   README.md
-=======
+```
+
+From the solution directory:
+
 ```powershell
 dotnet restore
 dotnet run --project .\AspireWslcTest.AppHost
->>>>>>> origin/main
 ```
 
 | Project | Responsibility |
